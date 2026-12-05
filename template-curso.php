@@ -1,34 +1,56 @@
 <?php
-require_once 'db_config.php';
+require_once __DIR__ . '/db_config.php';
 
-$id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
+$is_preview_mode = !empty($is_preview_mode);
 
-$stmt = $pdo->prepare("SELECT * FROM cursos WHERE id = ? AND active = 1");
-$stmt->execute([$id]);
-$curso = $stmt->fetch();
+if (!$is_preview_mode) {
+    $id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
 
-if (!$curso) {
-    header("Location: cursos.php");
-    exit;
+    $stmt = $pdo->prepare("SELECT * FROM cursos WHERE id = ? AND active = 1");
+    $stmt->execute([$id]);
+    $curso = $stmt->fetch();
+
+    if (!$curso) {
+        header("Location: cursos.php");
+        exit;
+    }
+} else {
+    $hide_chat_widget = true;
 }
 
-$link_venda = !empty($curso['payment_link']) ? $curso['payment_link'] : "inscricao.php?curso_id=" . $curso['id'];
+$link_venda = !empty($curso['payment_link']) ? $curso['payment_link'] : ("inscricao.php?curso_id=" . (int)($curso['id'] ?? 0));
 
-$dynamic_title = !empty($curso['meta_title']) ? $curso['meta_title'] : $curso['title'];
-$dynamic_desc = !empty($curso['meta_description']) ? $curso['meta_description'] : mb_substr(strip_tags($curso['description']), 0, 160) . '...';
+$dynamic_title = !empty($curso['meta_title']) ? $curso['meta_title'] : ($curso['title'] ?: 'Pré-visualização de Curso');
+$dynamic_desc = !empty($curso['meta_description']) ? $curso['meta_description'] : mb_substr(strip_tags($curso['description'] ?? ''), 0, 160) . '...';
 
-require_once 'includes/header.php';
+require_once __DIR__ . '/includes/header.php';
 
-function render_html_or_text($content) {
-    if (empty($content)) return '';
-    if (preg_match('/<(p|br|ul|ol|li|strong|em|div|span|h[1-6])[> ]/i', $content)) {
-        return $content;
+if (!function_exists('render_html_or_text')) {
+    function render_html_or_text($content) {
+        if (empty($content)) return '';
+        if (preg_match('/<(p|br|ul|ol|li|strong|em|div|span|h[1-6])[> ]/i', $content)) {
+            return $content;
+        }
+        return nl2br(htmlspecialchars($content));
     }
-    return nl2br(htmlspecialchars($content));
+}
+
+$thumb_src = '';
+if (!empty($preview_thumbnail_src)) {
+    $thumb_src = $preview_thumbnail_src;
+} elseif (!empty($curso['thumbnail'])) {
+    $thumb_src = '/uploads/' . $curso['thumbnail'];
 }
 ?>
 
-<main style="background: var(--obsidian-deep); min-height: 100vh;">
+<?php if ($is_preview_mode): ?>
+<div role="status" style="position: fixed; top: 76px; left: 0; right: 0; z-index: 9990; background: linear-gradient(90deg, #ff8000, #e65100); color: #fff; padding: 0.55rem 1rem; font-size: 0.84rem; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 0.75rem; flex-wrap: wrap; box-shadow: 0 4px 16px rgba(0,0,0,0.35);">
+    <span>👁️ MODO PRÉ-VISUALIZAÇÃO — <?= htmlspecialchars($preview_label ?? 'Alterações ainda não salvas') ?></span>
+    <span style="background: rgba(0,0,0,0.22); padding: 0.15rem 0.6rem; border-radius: 999px; font-size: 0.75rem;">Pixels e Chat desativados no preview</span>
+</div>
+<?php endif; ?>
+
+<main style="background: var(--obsidian-deep); min-height: 100vh;<?= $is_preview_mode ? ' padding-top: 38px;' : '' ?>">
     <!-- Course Header / Hero -->
     <section style="padding: 10rem 5% 4rem; background: radial-gradient(circle at top right, var(--prism-cyan) 0%, transparent 40%), radial-gradient(circle at bottom left, var(--prism-amber) 0%, transparent 40%); border-bottom: 1px solid var(--glass-border);">
         <div class="container" style="display: flex; flex-wrap: wrap; gap: 4rem; align-items: center;">
@@ -51,9 +73,9 @@ function render_html_or_text($content) {
             </div>
             
             <div style="flex: 1; min-width: 300px; display: flex; justify-content: center;">
-                <?php if($curso['thumbnail']): ?>
+                <?php if($thumb_src): ?>
                     <div style="background: rgba(255,255,255,0.05); border-radius: 12px; padding: 1rem; border: 1px solid rgba(255,255,255,0.1); box-shadow: 0 20px 40px rgba(0,0,0,0.5);">
-                        <img src="/uploads/<?= $curso['thumbnail'] ?>" alt="<?= htmlspecialchars($curso['title']) ?>" style="width: 100%; max-width: 500px; max-height: 400px; object-fit: contain; border-radius: 8px;">
+                        <img src="<?= htmlspecialchars($thumb_src, ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars($curso['image_alt'] ?: $curso['title']) ?>" style="width: 100%; max-width: 500px; max-height: 400px; object-fit: contain; border-radius: 8px;">
                     </div>
                 <?php else: ?>
                     <div style="width: 100%; max-width: 500px; height: 300px; background: rgba(255,255,255,0.05); border-radius: 12px; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(255,255,255,0.1);">
@@ -79,7 +101,9 @@ function render_html_or_text($content) {
             
             <!-- Right: Investment Card -->
             <?php 
-            $lote_info = get_active_lote_info($pdo, 'curso', $curso['id'], $curso);
+            $lote_info = ($is_preview_mode && isset($preview_lote_info))
+                ? $preview_lote_info
+                : get_active_lote_info($pdo, 'curso', $curso['id'], $curso);
             $is_reserva = ($curso['status'] ?? 'Disponível') == 'Pegando Reserva'; 
             
             $has_modalities = (!empty($lote_info['price_presencial']) || !empty($lote_info['price_online']));
@@ -225,4 +249,4 @@ function render_html_or_text($content) {
     </section>
 </main>
 
-<?php require_once 'includes/footer.php'; ?>
+<?php require_once __DIR__ . '/includes/footer.php'; ?>

@@ -14,6 +14,7 @@ $menu_items = $pdo->query("SELECT * FROM menu_items ORDER BY order_index ASC")->
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
+    <?php if (empty($is_preview_mode)): ?>
     <!-- Google Tag Manager -->
     <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
     new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
@@ -21,6 +22,9 @@ $menu_items = $pdo->query("SELECT * FROM menu_items ORDER BY order_index ASC")->
     'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
     })(window,document,'script','dataLayer','GTM-N66CW53H');</script>
     <!-- End Google Tag Manager -->
+    <?php else: ?>
+    <meta name="robots" content="noindex, nofollow">
+    <?php endif; ?>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <?php
@@ -65,15 +69,19 @@ $menu_items = $pdo->query("SELECT * FROM menu_items ORDER BY order_index ASC")->
         }
     </style>
     <?php
-    require_once __DIR__ . '/MarketingTracker.php';
-    echo MarketingTracker::renderHeaderScript($pdo);
+    if (empty($is_preview_mode)) {
+        require_once __DIR__ . '/MarketingTracker.php';
+        echo MarketingTracker::renderHeaderScript($pdo);
+    }
     ?>
 </head>
 <body>
+    <?php if (empty($is_preview_mode)): ?>
     <!-- Google Tag Manager (noscript) -->
     <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-N66CW53H"
     height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     <!-- End Google Tag Manager (noscript) -->
+    <?php endif; ?>
 
     <!-- Skip Navigation (Acessibilidade) -->
     <a href="#main-content" class="skip-link">Pular para o conteúdo principal</a>
