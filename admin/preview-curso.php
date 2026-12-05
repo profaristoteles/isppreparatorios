@@ -129,4 +129,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         : 'Curso publicado (Visualização administrativa)';
 }
 
+header('X-Frame-Options: SAMEORIGIN');
+header('X-Content-Type-Options: nosniff');
+chdir(__DIR__ . '/..');
 require __DIR__ . '/../template-curso.php';

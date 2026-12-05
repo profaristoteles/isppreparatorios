@@ -1,5 +1,5 @@
 <?php
-require_once 'db_config.php';
+require_once __DIR__ . '/../db_config.php';
 $site_config = get_config($pdo);
 
 // Sobrescrevendo cores via variáveis CSS inline, se configuradas no BD
