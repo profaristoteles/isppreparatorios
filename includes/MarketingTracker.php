@@ -26,10 +26,17 @@ class MarketingTracker {
             return self::$settingsCache;
         }
 
+        $envPixelId = trim((string)(getenv('META_PIXEL_ID') ?: ''));
+        $envGa4Id   = trim((string)(getenv('GA4_MEASUREMENT_ID') ?: ''));
+        $envGtmId   = trim((string)(getenv('GTM_CONTAINER_ID') ?: 'GTM-N66CW53H'));
+
         $defaults = [
             'id' => 1,
             'meta_pixel_enabled' => 1,
-            'meta_pixel_id' => '854510411013557',
+            'meta_pixel_id' => $envPixelId !== '' ? $envPixelId : '854510411013557',
+            'ga4_measurement_id' => $envGa4Id,
+            'gtm_container_id' => $envGtmId,
+            'meta_pixel_source' => $envPixelId !== '' ? 'env' : 'database',
             'meta_advanced_matching' => 0,
             'meta_auto_events' => 0,
             'debug_mode' => 0,
@@ -43,7 +50,19 @@ class MarketingTracker {
             $stmt = $pdo->query("SELECT * FROM marketing_settings WHERE id = 1 LIMIT 1");
             $row = $stmt->fetch();
             if ($row) {
-                self::$settingsCache = array_merge($defaults, $row);
+                $merged = array_merge($defaults, $row);
+                // Variável de ambiente META_PIXEL_ID / GA4_MEASUREMENT_ID tem prioridade quando definida explicitamente
+                if ($envPixelId !== '') {
+                    $merged['meta_pixel_id'] = $envPixelId;
+                    $merged['meta_pixel_source'] = 'env';
+                } else {
+                    $merged['meta_pixel_source'] = 'database';
+                }
+                if ($envGa4Id !== '' && empty($merged['ga4_measurement_id'])) {
+                    $merged['ga4_measurement_id'] = $envGa4Id;
+                }
+                $merged['gtm_container_id'] = $envGtmId;
+                self::$settingsCache = $merged;
                 return self::$settingsCache;
             }
         } catch (Exception $e) {
@@ -60,6 +79,35 @@ class MarketingTracker {
     public static function saveSettings(PDO $pdo, array $data): bool {
         self::$settingsCache = null;
         try {
+            $hasGa4 = !empty($pdo->query("SHOW COLUMNS FROM marketing_settings LIKE 'ga4_measurement_id'")->fetchAll());
+            if ($hasGa4) {
+                $stmt = $pdo->prepare("UPDATE marketing_settings SET 
+                    meta_pixel_enabled = ?,
+                    meta_pixel_id = ?,
+                    ga4_measurement_id = ?,
+                    meta_advanced_matching = ?,
+                    meta_auto_events = ?,
+                    debug_mode = ?,
+                    meta_test_event_code = ?,
+                    capi_enabled = ?,
+                    capi_access_token = ?,
+                    capi_test_code = ?
+                    WHERE id = 1");
+
+                return $stmt->execute([
+                    !empty($data['meta_pixel_enabled']) ? 1 : 0,
+                    preg_replace('/[^0-9]/', '', trim($data['meta_pixel_id'] ?? '')),
+                    preg_replace('/[^A-Za-z0-9\-]/', '', trim($data['ga4_measurement_id'] ?? '')),
+                    !empty($data['meta_advanced_matching']) ? 1 : 0,
+                    !empty($data['meta_auto_events']) ? 1 : 0,
+                    !empty($data['debug_mode']) ? 1 : 0,
+                    trim($data['meta_test_event_code'] ?? ''),
+                    !empty($data['capi_enabled']) ? 1 : 0,
+                    trim($data['capi_access_token'] ?? ''),
+                    trim($data['capi_test_code'] ?? '')
+                ]);
+            }
+
             $stmt = $pdo->prepare("UPDATE marketing_settings SET 
                 meta_pixel_enabled = ?,
                 meta_pixel_id = ?,
@@ -74,7 +122,7 @@ class MarketingTracker {
 
             return $stmt->execute([
                 !empty($data['meta_pixel_enabled']) ? 1 : 0,
-                trim($data['meta_pixel_id'] ?? '854510411013557'),
+                preg_replace('/[^0-9]/', '', trim($data['meta_pixel_id'] ?? '')),
                 !empty($data['meta_advanced_matching']) ? 1 : 0,
                 !empty($data['meta_auto_events']) ? 1 : 0,
                 !empty($data['debug_mode']) ? 1 : 0,

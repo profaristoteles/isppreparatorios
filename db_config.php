@@ -130,6 +130,18 @@ try {
     }
 } catch (Exception $e) { /* Auto-migração concluída ou em andamento */ }
 
+// Auto-migration para Landing Page Grupo WhatsApp & Métricas de Captação
+try {
+    $checkLpWa = $pdo->query("SHOW TABLES LIKE 'lp_whatsapp_events'")->fetch();
+    $checkLpSpend = $pdo->query("SHOW TABLES LIKE 'lp_whatsapp_ad_spend'")->fetch();
+    $checkGa4Col = $pdo->query("SHOW COLUMNS FROM marketing_settings LIKE 'ga4_measurement_id'")->fetch();
+    if (!$checkLpWa || !$checkLpSpend || !$checkGa4Col) {
+        ob_start();
+        require_once __DIR__ . '/migration_lp_whatsapp.php';
+        ob_end_clean();
+    }
+} catch (Exception $e) { /* Auto-migração silenciosa */ }
+
 // Auto-migration: Atualizar itens do menu para a nova plataforma
 try {
     $hasPlataforma = $pdo->query("SELECT COUNT(*) FROM menu_items WHERE label = 'Plataforma'")->fetchColumn();

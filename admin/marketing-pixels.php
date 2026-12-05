@@ -103,7 +103,19 @@ require_once 'includes/header.php';
                 <div class="form-group">
                     <label for="meta_pixel_id">Pixel ID Oficial da Meta *</label>
                     <input type="text" name="meta_pixel_id" id="meta_pixel_id" class="form-control" value="<?= htmlspecialchars($settings['meta_pixel_id']) ?>" required placeholder="Ex: 854510411013557" style="font-family: monospace; font-size: 1rem; letter-spacing: 0.5px;">
-                    <small style="color: #666;">ID numérico da conta do Meta Business Suite. Valor atual padrão do ISP: <code>854510411013557</code>.</small>
+                    <small style="color: #666;">
+                        ID numérico da conta do Meta Business Suite.
+                        Origem ativa: <strong><?= ($settings['meta_pixel_source'] ?? 'database') === 'env' ? 'Variável de ambiente META_PIXEL_ID' : 'Banco de Dados (Painel Admin)' ?></strong>.
+                    </small>
+                </div>
+
+                <!-- GA4 Measurement ID (Opcional) -->
+                <div class="form-group">
+                    <label for="ga4_measurement_id">Google Analytics 4 — Measurement ID (Opcional)</label>
+                    <input type="text" name="ga4_measurement_id" id="ga4_measurement_id" class="form-control" value="<?= htmlspecialchars($settings['ga4_measurement_id'] ?? '') ?>" placeholder="Ex: G-XXXXXXXXXX" style="font-family: monospace; font-size: 1rem; letter-spacing: 0.5px;">
+                    <small style="color: #666;">
+                        O site já possui o Google Tag Manager (<code><?= htmlspecialchars($settings['gtm_container_id'] ?? 'GTM-N66CW53H') ?></code>). Preencha este campo (ou defina <code>GA4_MEASUREMENT_ID</code>) apenas se desejar disparo direto via <code>gtag.js</code> na Landing Page <code>/grupo-whatsapp</code>.
+                    </small>
                 </div>
 
                 <!-- Advanced Matching -->

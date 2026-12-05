@@ -8,11 +8,12 @@ echo '<?xml version="1.0" encoding="UTF-8"?>';
 echo '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
 
 // Páginas Estáticas
-$static_pages = ['', 'aulas-gratuitas', 'cursos.php', 'apostilas.php', 'blog.php', 'contato.php', 'sobre.php'];
+$static_pages = ['', 'grupo-whatsapp', 'aulas-gratuitas', 'cursos.php', 'apostilas.php', 'blog.php', 'contato.php', 'sobre.php', 'privacidade.php', 'politica-cookies', 'termos.php'];
 foreach ($static_pages as $page) {
+    $prio = ($page === '' || $page === 'grupo-whatsapp') ? '0.9' : (in_array($page, ['privacidade.php', 'politica-cookies', 'termos.php'], true) ? '0.4' : '0.8');
     echo '<url>';
     echo '<loc>' . $base_url . $page . '</loc>';
-    echo '<priority>0.8</priority>';
+    echo '<priority>' . $prio . '</priority>';
     echo '</url>';
 }
 

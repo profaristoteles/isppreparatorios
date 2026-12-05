@@ -66,6 +66,7 @@ $site_config = $site_config ?? get_config($pdo);
                 <h4 style="color: #fff; font-size: 1.1rem; font-weight: 700; margin-bottom: 1.2rem; text-transform: uppercase; letter-spacing: 1px;">Legal</h4>
                 <ul style="list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.8rem;">
                     <li><a href="/privacidade.php" style="color: var(--text-secondary); text-decoration: none; font-size: 0.95rem; transition: color 0.3s;">Política de Privacidade</a></li>
+                    <li><a href="/politica-cookies" style="color: var(--text-secondary); text-decoration: none; font-size: 0.95rem; transition: color 0.3s;">Política de Cookies</a></li>
                     <li><a href="/termos.php" style="color: var(--text-secondary); text-decoration: none; font-size: 0.95rem; transition: color 0.3s;">Termos de Uso</a></li>
                 </ul>
             </div>
